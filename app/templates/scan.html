@@ -1,0 +1,407 @@
+{% extends "base.html" %}
+
+{% block title %}Scan Product - ScaleScan{% endblock %}
+
+{% block content %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScaleScan - Product Scanner</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        .hidden {
+    display: none !important;
+}
+        .scan-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1rem;
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        
+        #video {
+            width: 100%;
+            max-width: 100%;
+            margin-bottom: 20px;
+            border-radius: 12px;
+        }
+        
+        #result {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 640px;
+            text-align: center;
+        }
+        
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .scan-buttons {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            width: 100%;
+            max-width: 640px;
+            justify-content: center;
+        }
+        
+        button {
+            padding: 12px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        #productDetails {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 640px;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+
+        /* --- FIX: Removed absolute positioning for mobile flow alignment --- */
+        .product-details-centered {
+            /* Remove absolute positioning. It will now inherit centering from .scan-container. */
+            /* Removed: position: absolute; */
+            /* Removed: left: 50%; */
+            /* Removed: top: 50px; */
+            /* Keep translateX(-50%) only if you want the slide-down animation
+               to center the element temporarily before it fully settles.
+               For mobile flow, we'll remove it entirely. */
+            transform: none !important; /* Override the transform set by animation/JS */
+            margin: 20px auto 0 auto; /* Ensure vertical spacing and horizontal centering */
+            z-index: 1000;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                /* Adjust animation to work without absolute positioning */
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Removed the previous product-details-centered keyframes as they relied on translateX(-50%) */
+        /* You can simplify the productDetails CSS and remove .product-details-centered class entirely
+           and just use the default #productDetails styles combined with the JavaScript change below,
+           but I'll keep the class for the animation effect for now. */
+
+        .quantity-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .quantity-controls button {
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        #quantity {
+            width: 60px;
+            height: 40px;
+            text-align: center;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        
+        .total-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        @media (max-width: 768px) {
+            .scan-buttons {
+                flex-direction: column;
+            }
+            
+            button {
+                width: 100%;
+            }
+            
+            #productDetails {
+                /* Adjusted margin for mobile, it will now be centered by scan-container */
+                margin: 15px auto; 
+                padding: 15px;
+            }
+
+            .product-details-centered {
+                /* Ensures the centered container is not wider than the viewport on small screens */
+                max-width: calc(100% - 30px); /* 100% minus the 15px left/right margin */
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="scan-container">
+        <video id="video" autoplay playsinline></video>
+        <div id="scanControls" class="scan-buttons">
+            <button id="scanButton" class="bg-[#007bff] items-center justify-center">
+                <i class="ri-qr-scan-line"></i>
+                <span>Scan Product</span>
+            </button>
+
+        </div>
+        <div id="result"></div>
+        
+        <div id="productDetails" class="hidden">
+     <div class="product-header flex">
+               <h3 class="text-2xl font-semibold">Product: </h3>
+        <h3 class="text-2xl font-semibold mb-3" id="productName"></h3>
+     </div>
+        <div class="price-section p-3 rounded-lg mb-4">
+            <p class="text-gray-700">Price: <span class="text-xl font-semibold text-blue-600">₱<span id="productPrice"></span></span></p>
+        </div>
+        
+        <div class="quantity-section">
+            <label class="block text-gray-700 font-medium mb-2">Quantity:</label>
+            <div class="quantity-controls">
+                <button id="decreaseQuantity" class="bg-gray-200 hover:bg-gray-300">-</button>
+                <input type="number" id="quantity" value="1" min="1" readonly>
+                <button id="increaseQuantity" class="bg-gray-200 hover:bg-gray-300">+</button>
+            </div>
+        </div>
+        
+        <div class="total-section">
+            <p class="text-gray-700">Total Amount:</p>
+            <p class="text-2xl font-bold text-green-600">₱<span id="totalAmount">0.00</span></p>
+        </div>
+        <div class="mt-4">
+            <button id="savePurchase" class="items-center justify-center w-full bg-green-500 text-white py-3 px-4 rounded-lg hover:bg-green-600 font-medium text-lg">
+                Save Purchase
+            </button>
+        </div>
+        
+        <div class="mt-2">
+            <button id="cancelPurchase" class="items-center justify-center w-full bg-gray-300 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-400">
+                Cancel
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let video;
+        let stream;
+        let currentProduct = null;
+
+        async function initCamera() {
+            try {
+                // Check if we're using HTTPS
+                if (location.protocol !== 'https:') {
+                    const httpsUrl = 'https://' + location.hostname + ':' + location.port + location.pathname;
+                    window.location.href = httpsUrl;
+                    return;
+                }
+
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        facingMode: 'environment'
+                    } 
+                });
+                video = document.getElementById('video');
+                video.srcObject = stream;
+            } catch (err) {
+                console.error('Error accessing camera:', err);
+                showResult('Error accessing camera. Please ensure camera permissions are granted.', false);
+            }
+        }
+
+        function captureImage() {
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            return canvas.toDataURL('image/jpeg');
+        }
+
+        async function scanProduct() {
+            try {
+                const imageData = captureImage();
+                const response = await fetch('/scan', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ image: imageData }),
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    currentProduct = data.product;
+                    displayProductDetails(currentProduct);
+                    showResult('Product scanned successfully!', true);
+                } else {
+                    showResult(data.message, false);
+                    hideProductDetails();
+                }
+            } catch (err) {
+                console.error('Error scanning product:', err);
+                showResult('Error scanning product. Please try again.', false);
+                hideProductDetails();
+            }
+        }
+
+        function displayProductDetails(product) {
+            currentProduct = product;
+            // Hide video and scan controls
+            document.getElementById('video').classList.add('hidden');
+            document.getElementById('scanControls').classList.add('hidden');
+            
+            // Show and center product details
+            const productDetails = document.getElementById('productDetails');
+            productDetails.classList.remove('hidden');
+            // FIX: The product-details-centered class is now only for the animation/styling, not absolute positioning
+            productDetails.classList.add('product-details-centered'); 
+            
+            document.getElementById('productName').textContent = product.name;
+            document.getElementById('productPrice').textContent = product.price.toFixed(2);
+            document.getElementById('quantity').value = 1;
+            updateTotal();
+        }
+
+        function hideProductDetails() {
+            const productDetails = document.getElementById('productDetails');
+            productDetails.classList.add('hidden');
+            productDetails.classList.remove('product-details-centered');
+            
+            // Show video and scan controls again
+            document.getElementById('video').classList.remove('hidden');
+            document.getElementById('scanControls').classList.remove('hidden');
+            
+            currentProduct = null;
+            // Reset the form
+            document.getElementById('quantity').value = 1;
+            document.getElementById('totalAmount').textContent = '0.00';
+        }
+
+        function updateTotal() {
+            if (!currentProduct) return;
+            const quantity = parseInt(document.getElementById('quantity').value) || 0;
+            const total = quantity * currentProduct.price;
+            document.getElementById('totalAmount').textContent = total.toFixed(2);
+        }
+
+        async function savePurchase() {
+            if (!currentProduct) return;
+            
+            const quantity = parseInt(document.getElementById('quantity').value);
+            if (quantity < 1) {
+                showResult('Please select a valid quantity', false);
+                return;
+            }
+            
+            const total = quantity * currentProduct.price;
+            
+            try {
+                // Show loading state
+                const saveButton = document.getElementById('savePurchase');
+                const originalText = saveButton.innerHTML;
+                saveButton.innerHTML = 'Processing...';
+                saveButton.disabled = true;
+                
+                const response = await fetch('/save_purchase', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        product_id: currentProduct.id,
+                        quantity: quantity,
+                        total_amount: total
+                    }),
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    showResult(`Purchase saved successfully! Total: ₱${total.toFixed(2)}`, true);
+                    hideProductDetails();
+                } else {
+                    showResult(data.message || 'Error saving purchase', false);
+                }
+            } catch (err) {
+                console.error('Error saving purchase:', err);
+                showResult('Error saving purchase. Please try again.', false);
+            } finally {
+                // Reset button state
+                const saveButton = document.getElementById('savePurchase');
+                saveButton.innerHTML = 'Complete Purchase';
+                saveButton.disabled = false;
+            }
+        }
+
+        function showResult(message, success) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = message;
+            resultDiv.className = success ? 'success' : 'error';
+        }
+
+        // Initialize event listeners
+        document.getElementById('scanButton').addEventListener('click', scanProduct);
+        document.getElementById('decreaseQuantity').addEventListener('click', () => {
+            const quantityInput = document.getElementById('quantity');
+            const newValue = Math.max(1, parseInt(quantityInput.value) - 1);
+            quantityInput.value = newValue;
+            updateTotal();
+        });
+        
+        document.getElementById('increaseQuantity').addEventListener('click', () => {
+            const quantityInput = document.getElementById('quantity');
+            const currentValue = parseInt(quantityInput.value) || 0;
+            quantityInput.value = currentValue + 1;
+            updateTotal();
+        });
+        
+        document.getElementById('quantity').addEventListener('change', (e) => {
+            const value = parseInt(e.target.value);
+            if (value < 1) e.target.value = 1;
+            updateTotal();
+        });
+        
+        document.getElementById('savePurchase').addEventListener('click', savePurchase);
+        document.getElementById('cancelPurchase').addEventListener('click', () => {
+            hideProductDetails();
+            showResult('Purchase cancelled', false);
+        });
+        
+        window.addEventListener('load', initCamera);
+    </script>
+{% endblock %}

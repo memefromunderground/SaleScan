@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Cost of Sales - ScaleScan{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h1 class="font-bold text-2xl mt-4">Cost of Sales Report</h1>
+    
+    <div class="table-container mt-6">
+        <table class="sales-table">
+            <thead>
+                <tr>
+                    <th>Product Name</th>
+                    <th>Unit Price</th>
+                    <th>Quantity Sold</th>
+                    <th>Total Sales</th>
+                    <th>Stock Remaining</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if cost_data %}
+                    {% for item in cost_data %}
+                    <tr>
+                        <td>{{ item.name }}</td>
+                        <td>₱{{ "%.2f"|format(item.price) }}</td>
+                        <td>{{ item.total_quantity_sold }}</td>
+                        <td>₱{{ "%.2f"|format(item.total_sales) }}</td>
+                        <td>{{ item.remaining_stock }}</td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center">No sales data available</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+    /* Add table styling here */
+</style>
+{% endblock %}

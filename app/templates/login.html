@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='login-style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='fontawesome.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='remixicon.css') }}">
+  <link rel="stylesheet" href="{{url_for('static', filename='src/output.css')}}">
+  <link rel="stylesheet" href="{{url_for('static', filename='loading_spin.css')}}">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+
+</head>
+<body >
+        <div class="loading-overlay flex items-center justify-center flex h-full w-full absolute">
+    <div class="spinner"></div>
+</div>
+
+<div class="container ">
+    <div class="row flex flex-col items-center justify-center ">
+        <div class="col-12 items-center text-center mb-4">
+            <img src="{{ url_for('static', filename='images/logo-ss.png') }}" alt="Logo" width="50" class="mx-auto">
+            <h1 class="mb-6 text-2xl font-medium mt-1">Login</h1>
+        </div>
+        <div class="col-12">
+            <form action="/login" method="post">
+                <div class="form-group">
+                    <input type="text" class="form-control mb-2" id="username" name="username" aria-describedby="usernameHelp" placeholder="Enter username">
+                </div>
+                <div class="form-group">
+                    <input type="password" class="form-control mb-2" id="password" name="password" placeholder="Enter password">
+                </div>
+                <button type="submit" class="btn btn-primary" >Login</button>
+                <span>Don't have an account? <a href="/register" class="underline">Register</a></span>
+
+                 {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <ul class="flashes">
+                {% for category, message in messages %}
+                    <li class="{{ category }}">{{ message }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+            </form>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,28 @@
+:root {
+    --button-color: #432dd7;
+    --primary-color: #F7F7F7;
+    --secondary-color: #FFFFFF;
+    --border-input-color: #707070;
+    --input-size: calc(12 / 16 * 1rem);
+    --border-radius-size: 10px;
+    --span-size : calc(14 / 16 * 1rem);
+}
+
+::placeholder {
+    font-size: var(--input-size);
+    padding: 0 2px;
+}
+
+body {
+    background-color: var(--primary-color);
+    margin: 0;
+    padding: 0;
+    font-family: 'Poppins', sans-serif;
+
+}
+
+.poppins-regular {
+  font-family: "Poppins", sans-serif;
+  font-style: normal;
+}
+

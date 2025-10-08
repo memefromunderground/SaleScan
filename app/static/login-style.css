@@ -1,0 +1,46 @@
+/* import variable color-palette */
+@import url('style-palette.css');
+
+.container {
+    margin-top: 2rem;
+    max-width: 100%;
+    padding: 10px;
+    }
+
+.form-group {
+    margin-bottom: 10px;
+    }
+
+form {
+    width: 100%;
+    margin: 0 auto;
+}
+
+form input {
+    text-indent: 0.75rem;
+}
+
+.form-control {
+    width: 100%;
+    border: 1px solid var(--border-input-color);
+    border-radius: var(--border-radius-size);
+    padding: 12px 4px;
+    border-width: 0.5px;
+    }
+
+.btn {
+    width: 100%;
+    background-color: var(--button-color);
+    border-radius: var(--border-radius-size);
+    padding: 12px;
+    font-size: 16px;
+    color: var(--primary-color);
+}
+
+span {
+    font-size: var(--span-size);
+    display: block;
+    text-align: center;
+    margin-top: 10px;
+}
+

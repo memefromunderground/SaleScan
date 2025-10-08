@@ -1,0 +1,610 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - ScaleScan{% endblock %}
+
+{% block content %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='src/output.css') }}"> 
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<div class="dashboard-container p-0">
+    <h1 class="font-bold text-2xl mb-6">Dashboard Overview</h1>
+    
+    <div class="chart-container">
+        <div class="chart-header">
+    
+            <div class="chart-controls">
+                <select id="chartType" class="time-select mr-2">
+                    <option value="sales">Sales Count</option>
+                    <option value="revenue">Revenue Trend</option>
+                </select>
+                <select id="timeRange" class="time-select">
+                    <option value="today">Today</option>
+                    <option value="month">This Month</option>
+                    <option value="year">This Year</option>
+                </select>
+            </div>
+        </div>
+        <div id="mainChart" style="width: 100%; height: 500px;"></div>
+    </div>
+     <div class="chart-container">
+            <div class="chart-header">
+                <h2 class="text-xl font-semibold">Top Selling Products (<span id="product-time-range-text">This Month</span>)</h2>
+                <div class="chart-controls">
+                    <select id="topProductsTimeRange" class="time-select">
+                        <option value="today">Today</option>
+                        <option value="month">This Month</option>
+                        <option value="year">This Year</option>
+                    </select>
+                </div>
+            </div>
+            <div id="top-products-grid">
+                <p class="text-center text-gray-500 py-10" id="product-placeholder">Loading data...</p>
+            </div>
+        </div>
+    <div class="dashboard-stats">
+        <div class="stat-card">
+            <i class="ri-money-dollar-circle-line"></i>
+            <div class="stat-info">
+                <h3>Total Revenue</h3>
+                <p id="revenue-stat">₱{{ revenue if revenue else 0 }}</p>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <i class="ri-shopping-cart-2-line"></i>
+            <div class="stat-info">
+                <h3>Products Sold</h3>
+                <p id="sold-products-stat">{{ sold_products if sold_products else 0 }}</p>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <i class="ri-scan-2-line"></i>
+            <div class="stat-info">
+                <h3>Total Scans</h3>
+                <p id="total-scans-stat">{{ total_scans if total_scans else 0 }}</p>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <i class="ri-edit-box-line"></i>
+            <div class="stat-info">
+                <h3>Cost of Sales</h3>
+                <p id="total-products-stat">{{ total_products if total_products else 0 }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    :root {
+        --primary-color: #432DD7;
+        --success-color: #28a745;
+        --warning-color: #ffc107;
+        --danger-color: #dc3545;
+    }
+
+    body {
+        margin: 0;
+        background-color: #f8f9fa;
+    }
+
+    .dashboard-container {
+        padding: 20px;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    .dashboard-container h1 {
+        color: #333;
+        margin-bottom: 20px;
+        padding: 0 10px;
+    }
+
+    .dashboard-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        padding: 10px;
+    }
+
+    .stat-card {
+        background: white;
+        padding: 25px;
+        border-radius: 16px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        transition: all 0.3s ease;
+    }
+
+    .stat-card i {
+        font-size: 2.5rem;
+        color: var(--primary-color);
+        padding: 15px;
+        background: rgba(67, 45, 215, 0.1);
+        border-radius: 12px;
+        transition: all 0.3s ease;
+    }
+
+    .stat-info {
+        flex: 1;
+    }
+
+    .stat-info h3 {
+        color: #666;
+        font-size: 0.9rem;
+        margin: 0;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .stat-info p {
+        color: #333;
+        font-size: 1.75rem;
+        font-weight: bold;
+        margin: 8px 0 0 0;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(67, 45, 215, 0.12);
+    }
+
+    .stat-card:hover i {
+        background: var(--primary-color);
+        color: white;
+    }
+
+    @media (max-width: 1024px) {
+        .dashboard-stats {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 768px) {
+        .dashboard-container {
+            padding: 15px 10px;
+        }
+
+        .dashboard-stats {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .stat-card {
+            padding: 20px;
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .stat-card i {
+            font-size: 2rem;
+            padding: 12px;
+        }
+
+        .stat-info h3 {
+            font-size: 0.85rem;
+        }
+
+        .stat-info p {
+            font-size: 1.5rem;
+            margin-top: 5px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .dashboard-stats {
+            grid-template-columns: 1fr;
+            gap: 12px;
+            padding: 5px;
+        }
+
+        .stat-card {
+            padding: 15px;
+            flex-direction: row;
+            text-align: left;
+        }
+
+        .stat-card i {
+            font-size: 1.75rem;
+            padding: 10px;
+        }
+
+        .stat-info h3 {
+            font-size: 0.8rem;
+        }
+
+        .stat-info p {
+            font-size: 1.25rem;
+        }
+    }
+
+.chart-container {
+    background: white;
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    margin: 30px 10px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+.chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #eee;
+}
+
+.chart-header h2 {
+    color: #333;
+    font-size: 1.25rem;
+    margin: 0;
+}
+
+.chart-controls {
+    display: flex;
+    gap: 10px;
+}
+
+.time-select {
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    background-color: white;
+    color: #333;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.time-select:hover {
+    border-color: var(--primary-color);
+}
+
+.time-select:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(67, 45, 215, 0.1);
+}
+
+@media (max-width: 1024px) {
+    .chart-container {
+        margin: 25px 10px;
+    }
+}
+
+@media (max-width: 768px) {
+    .chart-container {
+        padding: 20px 15px;
+        margin: 20px 10px;
+        border-radius: 12px;
+    }
+    
+    .chart-container h2 {
+        font-size: 1.1rem;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+    }
+    
+    #salesChart {
+        height: 300px !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .chart-container {
+        padding: 15px 10px;
+        margin: 15px 5px;
+    }
+    
+    .chart-container h2 {
+        font-size: 1rem;
+        margin-bottom: 12px;
+    }
+    
+    #salesChart {
+        height: 250px !important;
+    }
+}
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: 3fr 1fr; /* Chart takes 3 parts, Product Card takes 1 part */
+    gap: 20px;
+    margin: 30px 10px;
+}
+
+@media (max-width: 1024px) {
+    .dashboard-grid {
+        grid-template-columns: 1fr; /* Stack on smaller screens */
+        gap: 0;
+    }
+    
+    .chart-container {
+        margin-bottom: 20px;
+    }
+}
+
+#top-products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    padding: 20px 0;
+}
+
+.product-card {
+    background: white;
+    border: 1px solid #eee;
+    border-radius: 12px;
+    padding: 20px;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.product-card::before {
+    content: attr(data-rank);
+    position: absolute;
+    top: -10px;
+    left: -10px;
+    background: var(--primary-color);
+    color: white;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 0.9rem;
+    border: 2px solid white;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.product-info-item {
+    padding: 15px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.product-info-item:last-child {
+    border-bottom: none;
+}
+
+.product-name {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--primary-color);
+    margin-bottom: 5px;
+}
+
+.product-stat-label {
+    font-size: 0.85rem;
+    color: #666;
+    text-transform: uppercase;
+}
+
+.product-stat-value {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #333;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.percentage-change {
+    font-size: 1rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+}
+
+.change-up {
+    color: var(--success-color); /* Green color */
+}
+
+.change-down {
+    color: var(--danger-color); /* Red color */
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let mainChart = null;
+    let currentChartType = 'sales';
+    let currentTimeRange = 'month'; // Set initial value to 'month'
+    
+    // Set initial select values
+    document.getElementById('chartType').value = currentChartType;
+    document.getElementById('timeRange').value = currentTimeRange;
+
+    function initializeChart() {
+        if (!mainChart) {
+            const chartDom = document.getElementById('mainChart');
+            mainChart = echarts.init(chartDom);
+        }
+    }
+
+    // Handle window resize
+    window.addEventListener('resize', function() {
+        if (mainChart) {
+            mainChart.resize();
+        }
+    });
+
+    // Fetch and update dashboard stats
+    async function updateDashboardStats() {
+        try {
+            const response = await fetch('/api/dashboard-stats');
+            const data = await response.json();
+            
+            // Update the stats with animation
+            document.getElementById('revenue-stat').textContent = '₱' + parseFloat(data.revenue).toFixed(2);
+            document.getElementById('sold-products-stat').textContent = data.sold_products;
+            document.getElementById('total-scans-stat').textContent = data.total_scans;
+            document.getElementById('total-products-stat').textContent = data.total_products;
+        } catch (error) {
+            console.error('Error fetching dashboard stats:', error);
+        }
+    }
+
+    // Fetch and update Top 5 Products
+    async function updateTopProducts() {
+        try {
+            const timeRange = document.getElementById('topProductsTimeRange').value;
+            const response = await fetch(`/api/top-selling-products?timeRange=${timeRange}`);
+            const products = await response.json();
+            const gridDiv = document.getElementById('top-products-grid');
+            const timeRangeText = document.getElementById('product-time-range-text');
+            
+            // Update the time range text in the section title
+            const timeRangeMap = {
+                'today': 'Today',
+                'month': 'This Month',
+                'year': 'This Year'
+            };
+            timeRangeText.textContent = timeRangeMap[timeRange] || 'This Month';
+            
+            if (products && products.length > 0) {
+                gridDiv.innerHTML = products.map((product, index) => `
+                    <div class="product-card" data-rank="${index + 1}">
+                        <div class="product-info-item">
+                            <p class="product-name">${product.name}</p>
+                        </div>
+                        <div class="product-info-item">
+                            <p class="product-stat-label">Revenue</p>
+                            <div class="product-stat-value">
+                                ₱${parseFloat(product.total_revenue).toFixed(2)}
+                            </div>
+                        </div>
+                        <div class="product-info-item">
+                            <p class="product-stat-label">Units Sold</p>
+                            <p class="product-stat-value">${product.total_quantity}</p>
+                        </div>
+                        <div class="product-info-item">
+                            <p class="product-stat-label">Unit Price</p>
+                            <p class="product-stat-value">₱${parseFloat(product.unit_price).toFixed(2)}</p>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                gridDiv.innerHTML = `<p class="text-center text-gray-500 py-10">No sales data for ${timeRangeMap[timeRange]}.</p>`;
+            }
+        } catch (error) {
+            console.error('Error fetching top products:', error);
+            const gridDiv = document.getElementById('top-products-grid');
+            gridDiv.innerHTML = `<p class="text-center text-gray-500 py-10">Error loading product data.</p>`;
+        }
+    }
+
+    // Update main chart
+    async function updateMainChart() {
+        try {
+            initializeChart();
+            const endpoint = currentChartType === 'sales' ? 'sales-data' : 'revenue-data';
+            const response = await fetch(`/api/${endpoint}?timeRange=${currentTimeRange}`);
+            const data = await response.json();
+            
+            const option = {
+                // ... (rest of the chart options remain the same)
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: currentChartType === 'sales' ? 'shadow' : 'line'
+                    },
+                    formatter: function(params) {
+                        if (currentChartType === 'revenue') {
+                            return `${params[0].name}<br/>Revenue: ₱${params[0].value.toFixed(2)}`;
+                        }
+                        return `${params[0].name}<br/>Sales: ${params[0].value}`;
+                    }
+                },
+                xAxis: {
+                    type: 'category',
+                    data: data.labels,
+                    axisLabel: {
+                        rotate: 45
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: currentChartType === 'sales' ? 'Count' : 'Revenue (₱)',
+                    axisLabel: {
+                        formatter: currentChartType === 'revenue' ? 
+                            value => '₱' + value.toFixed(2) : 
+                            value => value
+                    }
+                },
+                series: [{
+                    name: currentChartType === 'sales' ? 'Sales' : 'Revenue',
+                    type: currentChartType === 'sales' ? 'bar' : 'line',
+                    smooth: currentChartType === 'revenue',
+                    data: currentChartType === 'sales' ? data.count : data.revenue,
+                    itemStyle: {
+                        color: function(params) {
+                            // Check if the label contains the year
+                            if (currentTimeRange === 'year') {
+                                return params.name.includes('2025') ? '#432DD7' : '#28a745';
+                            }
+                            return '#432DD7';
+                        }
+                    },
+                    areaStyle: currentChartType === 'revenue' ? {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            {
+                                offset: 0,
+                                color: 'rgba(67, 45, 215, 0.3)'
+                            },
+                            {
+                                offset: 1,
+                                color: 'rgba(67, 45, 215, 0.1)'
+                            }
+                        ])
+                    } : undefined,
+                    markLine: currentTimeRange === 'year' ? {
+                        silent: true,
+                        lineStyle: {
+                            color: '#999'
+                        },
+                        data: [{
+                            xAxis: '2026-01'
+                        }]
+                    } : undefined
+                }]
+            };
+            
+            mainChart.setOption(option);
+        } catch (error) {
+            console.error('Error updating chart:', error);
+        }
+    }
+
+    // Event listeners for selectors
+    document.getElementById('chartType').addEventListener('change', function(e) {
+        currentChartType = e.target.value;
+        updateMainChart();
+    });
+
+    document.getElementById('timeRange').addEventListener('change', function(e) {
+        currentTimeRange = e.target.value;
+        updateMainChart();
+        updateMostBoughtProduct(); // Also update the product card
+    });
+
+    // Initial updates
+    updateDashboardStats();
+    updateMainChart();
+    updateTopProducts();
+
+    // Add event listener for top products time range
+    document.getElementById('topProductsTimeRange').addEventListener('change', updateTopProducts);
+
+    // Update stats every 30 seconds
+    setInterval(updateDashboardStats, 30000);
+});
+</script>
+{% endblock %}

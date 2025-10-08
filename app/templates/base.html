@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Flask App{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@2.5.0/fonts/remixicon.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='src/output.css') }}">    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header Styles */
+        .header {
+            color: white;
+            padding: 5px 25px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+        }
+
+        .logo i {
+            margin-right: 10px;
+        }
+
+        .menu-toggle {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 4px;
+            transition: background 0.3s;
+        }
+
+        .menu-toggle:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Sidebar Styles */
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+            display: none;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: -300px;
+            width: 280px;
+            height: 100%;
+            background: white;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+            transition: left 0.3s ease;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .sidebar.active {
+            left: 0;
+        }
+
+        .sidebar-header {
+            color: white;
+            padding: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sidebar-header h2 {
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .close-sidebar {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            margin-left: 3em;
+        }
+
+        .sidebar-menu {
+            padding: 20px 0;
+            flex-grow: 1;
+        }
+
+        .menu-item {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            color: #555;
+            text-decoration: none;
+            transition: all 0.3s;
+            border-left: 4px solid transparent;
+        }
+
+        .menu-item:hover {
+            background: #f0f5ff;
+            color: #2575fc;
+            border-left-color: #2575fc;
+        }
+
+        .menu-item.active {
+            background: #f0f5ff;
+            color: #2575fc;
+            border-left-color: #2575fc;
+        }
+
+        .menu-item i {
+            width: 24px;
+            margin-right: 15px;
+            font-size: 1.1rem;
+            text-align: center;
+        }
+
+        .menu-item span {
+            font-weight: 500;
+        }
+
+        .submenu {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        .submenu.active {
+            max-height: 200px;
+        }
+
+        .submenu-item {
+            padding: 10px 20px 10px 60px;
+            display: flex;
+            align-items: center;
+            color: #666;
+            gap: 12px;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+
+        .submenu-item:hover {
+            background: #e9ecef;
+            color: #2575fc;
+        }
+
+        .submenu-item.active {
+            color: #2575fc;
+            font-weight: 500;
+        }
+
+        .menu-item.has-submenu {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .menu-item.has-submenu::after {
+            content: '\f107';
+            font-family: 'Font Awesome 5 Free';
+            font-weight: 900;
+            transition: transform 0.3s;
+        }
+
+        .menu-item.has-submenu.active::after {
+            transform: rotate(180deg);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex-grow: 1;
+            padding: 10px;
+            transition: margin-left 0.3s;
+        }
+
+        .content-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .content-card h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .content-card p {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        /* Footer */
+        .footer {
+            background: #2c3e50;
+            color: #ecf0f1;
+            text-align: center;
+            padding: 15px;
+            margin-top: auto;
+        }
+
+        /* Responsive */
+        @media (min-width: 768px) {
+            .sidebar {
+                left: 0;
+            }
+            
+            .sidebar-overlay {
+                display: none !important;
+            }
+            
+            .main-content {
+                margin-left: 280px;
+            }
+            
+            .menu-toggle {
+                display: none;
+            }
+        }
+
+        @media (max-width: 767px) {
+            .sidebar {
+                width: 260px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">
+        </div>
+        <button class="menu-toggle" id="menuToggle">
+           <i class="ri-menu-2-line text-gray-900"></i>
+        </button>
+    </header>
+
+    <!-- Sidebar Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Sidebar -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="flex items-center gap-2">
+                            <img src="{{ url_for('static', filename='images/logo-ss.png') }}" alt="Scale Scan Logo" class="h-10 mb-2">
+            <h2 class=" text-gray-900">ScaleScan</h2>
+            </div>
+
+            <button class="close-sidebar " id="closeSidebar">
+                <i class="fas fa-times text-gray-900"></i>
+            </button>
+        </div>
+        
+        <div class="sidebar-menu">
+            <a href="{{ url_for('main.dashboard') }}" class="menu-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                <i class="ri-dashboard-fill"></i>
+                <span>Dashboard</span>
+            </a>
+            
+            <a href="{{ url_for('main.scan') }}" class="menu-item {% if request.endpoint == 'scan' %}active{% endif %}">
+                <i class="fas fa-qrcode"></i>
+                <span>Scan</span>
+            </a>
+            
+            <div class="menu-item has-submenu {% if request.endpoint in ['add_product', 'edit_product'] %}active{% endif %}" id="productMenu">
+                <div>
+                    <i class="fas fa-box"></i>
+                    <span>Products</span>
+                </div>
+            </div>
+            
+            <div class="submenu {% if request.endpoint in ['add_product', 'edit_product'] %}active{% endif %}" id="productSubmenu">
+                <a href="{{ url_for('main.add_product') }}" class="submenu-item {% if request.endpoint == 'add_product' %}active{% endif %}">
+                    <i class="fas fa-plus-circle"></i>
+                    <span>Add Product</span>
+                </a>
+                <a href="{{ url_for('main.edit_product') }}" class="submenu-item {% if request.endpoint == 'edit_product' %}active{% endif %}">
+                    <i class="fas fa-edit"></i>
+                    <span>Edit Product</span>
+                </a>
+            </div>
+            
+            <a href="{{ url_for('main.settings') }}" class="menu-item {% if request.endpoint == 'settings' %}active{% endif %}">
+                <i class="fas fa-cog"></i>
+                <span>Settings</span>
+            </a>
+            
+     
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content" id="mainContent">
+        {% block content %}
+        <!-- Content will be injected here by child templates -->
+        {% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; 2023 Flask Dashboard. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // Toggle sidebar on mobile
+        document.getElementById('menuToggle').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.add('active');
+            document.getElementById('sidebarOverlay').style.display = 'block';
+        });
+
+        // Close sidebar
+        document.getElementById('closeSidebar').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.remove('active');
+            document.getElementById('sidebarOverlay').style.display = 'none';
+        });
+
+        // Close sidebar when clicking on overlay
+        document.getElementById('sidebarOverlay').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.remove('active');
+            this.style.display = 'none';
+        });
+
+        // Toggle product submenu
+        document.getElementById('productMenu').addEventListener('click', function() {
+            const submenu = document.getElementById('productSubmenu');
+            const isActive = submenu.classList.contains('active');
+            
+            // Close all other submenus first
+            document.querySelectorAll('.submenu').forEach(menu => {
+                if (menu !== submenu) {
+                    menu.classList.remove('active');
+                    menu.previousElementSibling.classList.remove('active');
+                }
+            });
+            
+            // Toggle current submenu
+            submenu.classList.toggle('active');
+            this.classList.toggle('active');
+        });
+
+        // Close sidebar when a menu item is clicked (on mobile)
+        document.querySelectorAll('.menu-item:not(.has-submenu), .submenu-item').forEach(item => {
+            item.addEventListener('click', function() {
+                if (window.innerWidth < 768) {
+                    document.getElementById('sidebar').classList.remove('active');
+                    document.getElementById('sidebarOverlay').style.display = 'none';
+                }
+            });
+        });
+
+        // Adjust layout on window resize
+        window.addEventListener('resize', function() {
+            if (window.innerWidth >= 768) {
+                document.getElementById('sidebar').classList.remove('active');
+                document.getElementById('sidebarOverlay').style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
