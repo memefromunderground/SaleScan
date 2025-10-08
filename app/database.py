@@ -1,36 +1,43 @@
 import mysql.connector
+import os
 from .core.get_host_ip import host_ip
 from mysql.connector import Error
 
-
-
 class DatabaseConnection:
+    """
+    Manages the MySQL connection, reading credentials from Railway's environment variables.
+    """
     def __init__(self):
-        db_url = os.getenv('DATABASE_URL')
+        # ⚠️ CRUCIAL: Read credentials from Railway-provided Environment Variables
+        # These variable names (MYSQLHOST, MYSQLUSER, etc.) are automatically 
+        # created by Railway for the MySQL service and are linked to your Python service.
+        self.config = {
+            'host': os.environ.get("MYSQLHOST"),
+            'port': os.environ.get("MYSQLPORT", 3306), # Use 3306 as a default fallback
+            'user': os.environ.get("MYSQLUSER"),
+            'password': os.environ.get("MYSQLPASSWORD"),
+            # The database name defaults to 'railway' but is configurable
+            'database': os.environ.get("MYSQLDATABASE", 'scalescan') 
+            # Changed default to 'scalescan' to match your original script
+        }
         
-        if db_url:
-            # Parse the database URL
-            parsed = urlparse(db_url)
-            self.config = {
-                'host': parsed.hostname,
-                'user': parsed.username,
-                'password': parsed.password,
-                'database': parsed.path[1:],  # Remove leading slash
-                'port': parsed.port or 3306
-            }
-        else:
-            # Fallback to individual environment variables
-            self.config = {
-                'host': os.getenv('MYSQLHOST', 'localhost'),
-                'user': os.getenv('MYSQLUSER', 'root'),
-                'password': os.getenv('MYSQLPASSWORD', ''),
-                'database': os.getenv('MYSQLDATABASE', 'scalescan'),
-                'port': int(os.getenv('MYSQLPORT', 3306))
-            }
+        # Add the necessary database name to the config for connection attempts
+        if not self.config['database']:
+            self.config['database'] = 'scalescan'
 
     def create_connection(self):
+        """Creates and returns a connection object to the configured MySQL database."""
+        # Validate that connection details were successfully loaded from env vars
+        if not all(self.config[key] for key in ['host', 'user', 'password']):
+             print("Error: MySQL environment variables are not set. Check Railway setup.")
+             return None
+             
         try:
-            connection = mysql.connector.connect(**self.config)
+            # Note: The port must be an integer if provided, so we cast it.
+            conn_config = self.config.copy()
+            conn_config['port'] = int(conn_config['port'])
+            
+            connection = mysql.connector.connect(**conn_config)
             return connection
         except Error as e:
             print(f"Error connecting to MySQL: {e}")
