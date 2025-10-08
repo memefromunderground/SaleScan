@@ -6,13 +6,27 @@ from mysql.connector import Error
 
 class DatabaseConnection:
     def __init__(self):
-        ip = host_ip()  
-        self.config = {
-            'host': ip,
-            'user': 'network_user',
-            'password': '@Epong350101.',  # Change this to your MySQL password
-            'database': 'scalescan'
-        }
+        db_url = os.getenv('DATABASE_URL')
+        
+        if db_url:
+            # Parse the database URL
+            parsed = urlparse(db_url)
+            self.config = {
+                'host': parsed.hostname,
+                'user': parsed.username,
+                'password': parsed.password,
+                'database': parsed.path[1:],  # Remove leading slash
+                'port': parsed.port or 3306
+            }
+        else:
+            # Fallback to individual environment variables
+            self.config = {
+                'host': os.getenv('MYSQLHOST', 'localhost'),
+                'user': os.getenv('MYSQLUSER', 'root'),
+                'password': os.getenv('MYSQLPASSWORD', ''),
+                'database': os.getenv('MYSQLDATABASE', 'scalescan'),
+                'port': int(os.getenv('MYSQLPORT', 3306))
+            }
 
     def create_connection(self):
         try:
